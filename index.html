@@ -1,0 +1,594 @@
+import React, { useState } from 'react';
+import { 
+  ShoppingCart, Heart, Menu, X, Monitor, Smartphone, 
+  Code, Database, Send, Phone, Mail, MessageCircle, 
+  ArrowRight, ArrowLeft, Search, Star, ChevronRight,
+  Facebook, Instagram, Clock, CheckCircle, Bookmark
+} from 'lucide-react';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, Legend } from 'recharts';
+
+// --- ДАНІ (MOCK DATA) ---
+
+// Реалістичніші дані щодо популярності технологій (умовні %)
+const SKILLS_DATA = [
+  { name: 'HTML/CSS', level: 98, market: 95, category: 'Frontend' },
+  { name: 'JavaScript', level: 95, market: 97, category: 'Language' },
+  { name: 'React', level: 90, market: 85, category: 'Framework' },
+  { name: 'Node.js', level: 80, market: 65, category: 'Backend' },
+  { name: 'SQL', level: 75, market: 70, category: 'Database' },
+];
+
+const SKILL_DETAILS = {
+  'HTML': {
+    title: 'HTML5 та семантична розмітка',
+    desc: 'Глибоке розуміння побудови структури вебсторінок.',
+    points: [
+      'Використання семантичних тегів (<article>, <section>, <nav>) для покращення SEO.',
+      'Забезпечення доступності (A11y) та ARIA-атрибути.',
+      'Оптимізація завантаження медіаконтенту.',
+      'Валідна кросбраузерна верстка.'
+    ]
+  },
+  'JavaScript': {
+    title: 'JavaScript (ES6+)',
+    desc: 'Програмування складної логіки на стороні клієнта.',
+    points: [
+      'Асинхронне програмування (Promises, async/await).',
+      'Робота з DOM та Event Loop.',
+      'Модульна структура коду (Modules).',
+      'Функціональне та об\'єктно-орієнтоване програмування.'
+    ]
+  },
+  'React': {
+    title: 'React екосистема',
+    desc: 'Створення швидких SPA-додатків.',
+    points: [
+      'Використання хуків (Hooks) для управління станом.',
+      'Оптимізація рендерингу (useMemo, useCallback).',
+      'Керування глобальним станом (Redux, Context API, Zustand).',
+      'Next.js для SSR та покращення SEO.'
+    ]
+  },
+  'Backend': {
+    title: 'Backend та бази даних',
+    desc: 'Розробка серверної частини та API.',
+    points: [
+      'Node.js та Express для створення REST API.',
+      'Робота з базами даних (PostgreSQL, MongoDB).',
+      'Автентифікація (JWT, OAuth).',
+      'Інтеграція з хмарними сервісами (Firebase, AWS).'
+    ]
+  }
+};
+
+const PROJECTS = [
+  { id: 1, title: 'Магазин з гарними рекомендаціями', desc: 'Розумна система підбору товарів.', img: 'https://images.unsplash.com/photo-1557821552-17105176677c?w=800&q=80' },
+  { id: 2, title: 'Фінансова аналітика', desc: 'Дашборд для бізнесу.', img: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800&q=80' },
+  { id: 3, title: 'Криптогаманець', desc: 'Безпечне зберігання активів.', img: 'https://images.unsplash.com/photo-1518546305927-5a555bb7020d?w=800&q=80' },
+];
+
+const PRODUCTS = Array.from({ length: 36 }).map((_, i) => ({
+  id: i + 1,
+  name: `Продукт ${i + 1} pro`,
+  price: (Math.random() * 1000 + 100).toFixed(0),
+  rating: (Math.random() * 2 + 3).toFixed(1),
+  image: `https://source.unsplash.com/random/300x300?tech,gadget&sig=${i}`,
+  desc: 'Інноваційний гаджет майбутнього.'
+}));
+
+// --- КОМПОНЕНТИ ---
+
+const Button = ({ children, onClick, variant = 'primary', className = '' }) => {
+  const baseStyle = "px-6 py-2 rounded-lg font-bold transition transform active:scale-95 duration-200 flex items-center justify-center gap-2";
+  const variants = {
+    primary: "bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-500/30",
+    secondary: "bg-white text-slate-800 border border-slate-200 hover:bg-slate-50",
+    danger: "bg-red-500 text-white hover:bg-red-600",
+    success: "bg-green-500 text-white hover:bg-green-600",
+    outline: "border-2 border-blue-600 text-blue-600 hover:bg-blue-50"
+  };
+  return <button onClick={onClick} className={`${baseStyle} ${variants[variant]} ${className}`}>{children}</button>;
+};
+
+const Card = ({ children, className = '' }) => (
+  <div className={`bg-white rounded-xl shadow-md hover:shadow-xl transition duration-300 overflow-hidden ${className}`}>
+    {children}
+  </div>
+);
+
+// --- MAIN APP ---
+
+export default function PortfolioApp() {
+  const [view, setView] = useState('home'); 
+  // views: home, about, about-detail, skills, skill-detail, projects, catalog, cart, wishlist, reserve, contact
+  
+  const [cart, setCart] = useState([]);
+  const [wishlist, setWishlist] = useState([]);
+  const [reserveList, setReserveList] = useState([]);
+  
+  const [notification, setNotification] = useState(null);
+  
+  const [selectedSkill, setSelectedSkill] = useState(null);
+  const [selectedAboutSlide, setSelectedAboutSlide] = useState(null);
+
+  // Функції
+  const addToCart = (product) => {
+    setCart([...cart, product]);
+    showNotification(`Додано в кошик: ${product.name}`);
+  };
+
+  const addToWishlist = (product) => {
+    if (wishlist.find(i => i.id === product.id)) return;
+    setWishlist([...wishlist, product]);
+    showNotification(`Додано в список бажань: ${product.name}`);
+  };
+
+  const addToReserve = (product) => {
+    if (reserveList.find(i => i.id === product.id)) {
+        showNotification(`Товар вже у резерві: ${product.name}`);
+        return;
+    }
+    setReserveList([...reserveList, product]);
+    showNotification(`Зарезервовано: ${product.name}`);
+  };
+
+  const showNotification = (msg) => {
+    setNotification(msg);
+    setTimeout(() => setNotification(null), 3000);
+  };
+
+  const openSkillDetail = (skillKey) => {
+    setSelectedSkill(skillKey);
+    setView('skill-detail');
+  };
+
+  const openAboutDetail = (slideId) => {
+    setSelectedAboutSlide(slideId);
+    setView('about-detail');
+  };
+
+  // --- КОМПОНЕНТИ ---
+
+  const Navbar = () => (
+    <nav className="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm">
+      <div className="container mx-auto px-4 py-3 flex justify-between items-center">
+        <div className="text-2xl font-black text-slate-800 tracking-tighter cursor-pointer" onClick={() => setView('home')}>
+          Dev<span className="text-blue-600">Portfolio</span>
+        </div>
+        
+        <div className="hidden md:flex space-x-6 font-medium text-slate-600">
+          <button onClick={() => setView('home')} className="hover:text-blue-600 transition">Головна</button>
+          <button onClick={() => setView('about')} className="hover:text-blue-600 transition">Про мене</button>
+          <button onClick={() => setView('projects')} className="hover:text-blue-600 transition">Портфоліо</button>
+          <button onClick={() => setView('skills')} className="hover:text-blue-600 transition">Навички</button>
+          <button onClick={() => setView('catalog')} className="hover:text-blue-600 transition text-blue-600 font-bold">Каталог</button>
+          <button onClick={() => setView('reserve')} className="hover:text-blue-600 transition flex items-center gap-1">
+             Резерв {reserveList.length > 0 && <span className="w-2 h-2 rounded-full bg-blue-500"></span>}
+          </button>
+          <button onClick={() => setView('contact')} className="hover:text-blue-600 transition">Контакти</button>
+        </div>
+
+        <div className="flex items-center space-x-4">
+          <button onClick={() => setView('wishlist')} className="relative p-2 text-slate-600 hover:text-red-500 transition">
+            <Heart className={wishlist.length > 0 ? "fill-red-500 text-red-500" : ""} />
+            {wishlist.length > 0 && <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">{wishlist.length}</span>}
+          </button>
+          <button onClick={() => setView('cart')} className="relative p-2 text-slate-600 hover:text-blue-600 transition">
+            <ShoppingCart />
+            {cart.length > 0 && <span className="absolute -top-1 -right-1 bg-blue-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">{cart.length}</span>}
+          </button>
+        </div>
+      </div>
+    </nav>
+  );
+
+  const Hero = () => (
+    <div className="min-h-screen flex flex-col justify-center relative overflow-hidden bg-slate-50 pt-10">
+      <div className="absolute top-0 right-0 w-96 h-96 bg-blue-300 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob"></div>
+      <div className="absolute bottom-0 left-0 w-96 h-96 bg-purple-300 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob animation-delay-2000"></div>
+      
+      <div className="container mx-auto px-6 grid md:grid-cols-2 gap-12 items-center z-10">
+        <div className="space-y-8 animate-fade-in-up">
+          <div className="inline-block px-4 py-1.5 bg-blue-100 text-blue-700 rounded-full font-semibold text-sm">
+            👋 Вітаю на сайті
+          </div>
+          <h1 className="text-5xl md:text-7xl font-extrabold text-slate-900 leading-tight">
+            Створюю <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600">цифрові рішення</span> для бізнесу.
+          </h1>
+          <p className="text-xl text-slate-600 max-w-lg">
+            Інтерактивні інтерфейси, сучасні технології та бездоганний дизайн.
+          </p>
+          <div className="flex flex-wrap gap-4">
+            <Button onClick={() => setView('catalog')}>
+              Відкрити каталог <ArrowRight size={18} />
+            </Button>
+            <Button variant="secondary" onClick={() => setView('projects')}>
+              Портфоліо
+            </Button>
+          </div>
+        </div>
+        <div className="relative group">
+          <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 to-purple-600 rounded-2xl blur opacity-25 group-hover:opacity-75 transition duration-1000 group-hover:duration-200"></div>
+          <img 
+            src="https://images.unsplash.com/photo-1550751827-4bd374c3f58b?w=800&q=80" 
+            alt="Future Tech" 
+            className="relative rounded-2xl shadow-2xl transform transition duration-500 group-hover:scale-[1.02] group-hover:rotate-1 w-full object-cover h-[500px]"
+          />
+        </div>
+      </div>
+    </div>
+  );
+
+  const About = () => (
+    <div className="container mx-auto px-6 py-12 min-h-screen">
+       <Button variant="secondary" onClick={() => setView('home')} className="mb-8"><ArrowLeft size={16}/> Назад</Button>
+       <h2 className="text-4xl font-bold mb-8 text-center">Про мене</h2>
+       <p className="text-center text-slate-500 mb-12 max-w-2xl mx-auto">Оберіть одну з карток нижче, щоб дізнатися більше інформації.</p>
+       
+       <div className="grid md:grid-cols-3 gap-6">
+          {[1, 2, 3].map((item) => (
+             <div key={item} onClick={() => openAboutDetail(item)} className="h-96 bg-white rounded-2xl shadow-sm border border-slate-200 flex flex-col items-center justify-center p-8 text-center hover:border-blue-500 hover:shadow-xl transition cursor-pointer group transform hover:-translate-y-1">
+                <div className="w-20 h-20 bg-blue-50 rounded-full flex items-center justify-center mb-6 group-hover:bg-blue-600 transition duration-300">
+                   <span className="text-3xl font-bold text-blue-600 group-hover:text-white transition">{item}</span>
+                </div>
+                <h3 className="text-xl font-bold text-slate-700 mb-2">Інформаційний блок {item}</h3>
+                <p className="text-slate-500">Натисніть, щоб відкрити детальну сторінку.</p>
+             </div>
+          ))}
+       </div>
+    </div>
+  );
+
+  const AboutDetail = () => (
+     <div className="container mx-auto px-6 py-12 min-h-screen bg-slate-50">
+        <Button variant="secondary" onClick={() => setView('about')} className="mb-8"><ArrowLeft size={16}/> Повернутися до блоків</Button>
+        <div className="bg-white rounded-2xl shadow-xl p-12 min-h-[60vh] flex flex-col items-center justify-center text-center border border-slate-100">
+           <h2 className="text-4xl font-bold mb-6 text-slate-800">Інформація блоку {selectedAboutSlide}</h2>
+           <div className="w-24 h-1 bg-blue-500 rounded mb-8"></div>
+           <p className="text-xl text-slate-400 italic">
+             Тут знаходиться пусте місце для розміщення вашої інформації. 
+             Ви можете додати сюди текст біографії, опис досвіду або досягнень.
+           </p>
+        </div>
+     </div>
+  );
+
+  const Skills = () => (
+    <div className="container mx-auto px-6 py-12 min-h-screen">
+      <Button variant="secondary" onClick={() => setView('home')} className="mb-8"><ArrowLeft size={16}/> Назад</Button>
+      <h2 className="text-4xl font-bold mb-12 text-center">Навички</h2>
+
+      <div className="grid lg:grid-cols-2 gap-12 mb-16">
+        <Card className="p-6">
+           <h3 className="text-xl font-bold mb-6 flex items-center gap-2">Рівень знань (%)</h3>
+           <div className="h-64 w-full">
+             <ResponsiveContainer width="100%" height="100%">
+               <BarChart data={SKILLS_DATA}>
+                 <CartesianGrid strokeDasharray="3 3" />
+                 <XAxis dataKey="name" />
+                 <YAxis />
+                 <Tooltip />
+                 <Bar dataKey="level" fill="#3b82f6" radius={[4, 4, 0, 0]} name="Мій рівень" />
+               </BarChart>
+             </ResponsiveContainer>
+           </div>
+        </Card>
+
+        <Card className="p-6">
+           <h3 className="text-xl font-bold mb-6 flex items-center gap-2">Попит на ринку (%)</h3>
+           <div className="h-64 w-full">
+             <ResponsiveContainer width="100%" height="100%">
+               <LineChart data={SKILLS_DATA}>
+                 <CartesianGrid strokeDasharray="3 3" />
+                 <XAxis dataKey="name" />
+                 <YAxis />
+                 <Tooltip />
+                 <Legend />
+                 <Line type="monotone" dataKey="market" stroke="#8b5cf6" strokeWidth={3} dot={{r: 6}} name="Тренди 2025" />
+               </LineChart>
+             </ResponsiveContainer>
+           </div>
+        </Card>
+      </div>
+
+      <h3 className="text-2xl font-bold mb-8 text-center text-slate-700">Інтерактивний центр навичок</h3>
+      <div className="grid md:grid-cols-4 gap-6">
+         {['HTML', 'JavaScript', 'React', 'Backend'].map((skill, idx) => (
+           <div key={idx} onClick={() => openSkillDetail(skill)} className="group perspective cursor-pointer">
+             <div className="relative h-48 w-full bg-white rounded-xl shadow-lg border-b-4 border-blue-500 hover:shadow-2xl hover:bg-blue-50 transition flex flex-col items-center justify-center p-6">
+                <Code size={40} className="text-blue-500 mb-3"/>
+                <h3 className="text-xl font-bold text-slate-800">{skill}</h3>
+                <p className="text-sm text-slate-500 mt-2">Натисніть для деталей</p>
+             </div>
+           </div>
+         ))}
+      </div>
+    </div>
+  );
+
+  const SkillDetailView = () => {
+    const info = SKILL_DETAILS[selectedSkill] || { title: 'Деталі', desc: '', points: [] };
+    return (
+      <div className="container mx-auto px-6 py-12 min-h-screen bg-slate-50">
+         <Button variant="secondary" onClick={() => setView('skills')} className="mb-8"><ArrowLeft size={16}/> Повернутися до навичок</Button>
+         <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden">
+            <div className="bg-gradient-to-r from-blue-600 to-purple-600 p-10 text-white">
+               <h2 className="text-4xl font-bold mb-2">{info.title}</h2>
+               <p className="text-blue-100 text-lg">{info.desc}</p>
+            </div>
+            <div className="p-10">
+               <h3 className="text-2xl font-bold text-slate-800 mb-6">Ключові компетенції:</h3>
+               <ul className="space-y-4">
+                  {info.points.map((point, i) => (
+                     <li key={i} className="flex items-start gap-3 p-4 bg-slate-50 rounded-lg border border-slate-100">
+                        <CheckCircle className="text-green-500 mt-1 flex-shrink-0" />
+                        <span className="text-slate-700 font-medium">{point}</span>
+                     </li>
+                  ))}
+               </ul>
+            </div>
+         </div>
+      </div>
+    );
+  };
+
+  const Projects = () => (
+    <div className="container mx-auto px-6 py-12 min-h-screen bg-slate-50">
+      <Button variant="secondary" onClick={() => setView('home')} className="mb-8"><ArrowLeft size={16}/> Назад</Button>
+      <h2 className="text-4xl font-bold mb-12 text-center">Портфоліо</h2>
+      
+      <div className="grid md:grid-cols-3 gap-10">
+        {PROJECTS.map((project) => (
+          <div key={project.id} className="group relative bg-white rounded-2xl overflow-hidden shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-2">
+            <div className="h-64 overflow-hidden relative">
+              <img src={project.img} alt={project.title} className="w-full h-full object-cover transition duration-700 group-hover:scale-110 group-hover:rotate-2" />
+              <div className="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition duration-300">
+                <Button variant="primary" onClick={() => setView('catalog')}>Дивитися демо</Button>
+              </div>
+            </div>
+            <div className="p-8">
+              <h3 className="text-2xl font-bold mb-2 text-slate-800">{project.title}</h3>
+              <p className="text-slate-600 mb-6">{project.desc}</p>
+              <div className="flex justify-between items-center border-t border-slate-100 pt-4">
+                <span className="text-sm font-semibold text-blue-600 bg-blue-50 px-3 py-1 rounded-full">Реліз 2025</span>
+                <div className="flex gap-2">
+                   <button className="p-2 bg-slate-100 rounded-full hover:bg-blue-100 hover:text-blue-600 transition"><Heart size={18}/></button>
+                   <button className="p-2 bg-slate-100 rounded-full hover:bg-blue-100 hover:text-blue-600 transition"><ArrowRight size={18}/></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  const Catalog = () => {
+    const [page, setPage] = useState(1);
+    const itemsPerPage = 12;
+    const currentItems = PRODUCTS.slice((page - 1) * itemsPerPage, page * itemsPerPage);
+
+    return (
+      <div className="container mx-auto px-6 py-12 min-h-screen bg-slate-50">
+         <div className="flex justify-between items-center mb-8 flex-wrap gap-4">
+            <Button variant="secondary" onClick={() => setView('home')}><ArrowLeft size={16}/> Головна</Button>
+            <h2 className="text-3xl font-bold text-slate-800">Каталог продуктів</h2>
+            <div className="flex gap-2">
+              {[1, 2, 3].map(p => (
+                <button 
+                  key={p} 
+                  onClick={() => setPage(p)}
+                  className={`w-10 h-10 rounded-lg font-bold transition ${page === p ? 'bg-blue-600 text-white shadow-lg' : 'bg-white text-slate-600 hover:bg-slate-100'}`}
+                >
+                  {p}
+                </button>
+              ))}
+            </div>
+         </div>
+
+         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            {currentItems.map((product) => (
+              <div key={product.id} className="bg-white rounded-xl shadow-sm hover:shadow-xl transition duration-300 p-4 flex flex-col group">
+                <div className="relative h-48 bg-slate-100 rounded-lg mb-4 overflow-hidden">
+                   <img src={product.image} alt={product.name} className="w-full h-full object-cover group-hover:scale-105 transition duration-500"/>
+                   <button 
+                      onClick={() => addToWishlist(product)}
+                      className="absolute top-2 right-2 p-2 bg-white/80 backdrop-blur rounded-full text-slate-400 hover:text-red-500 transition shadow-sm"
+                    >
+                      <Heart size={16} className={wishlist.find(i => i.id === product.id) ? "fill-red-500 text-red-500" : ""}/>
+                   </button>
+                </div>
+                <h3 className="font-bold text-lg text-slate-800 mb-1">{product.name}</h3>
+                <div className="flex justify-between items-center mb-3">
+                   <span className="text-slate-500 text-sm">В наявності</span>
+                   <div className="flex items-center text-yellow-500 text-sm font-bold"><Star size={12} fill="currentColor" className="mr-1"/> {product.rating}</div>
+                </div>
+                <div className="mt-auto pt-4 border-t border-slate-100 flex items-center justify-between">
+                   <span className="text-xl font-black text-slate-900">${product.price}</span>
+                   <div className="flex gap-2">
+                     <button onClick={() => addToReserve(product)} className="px-3 py-1.5 text-xs font-bold text-slate-500 bg-slate-100 rounded hover:bg-slate-200">Резерв</button>
+                     <Button onClick={() => addToCart(product)} className="!px-3 !py-1.5 !text-xs">Купити</Button>
+                   </div>
+                </div>
+              </div>
+            ))}
+         </div>
+
+         <div className="flex justify-center mt-12 gap-4">
+            <button disabled={page===1} onClick={() => setPage(p => p-1)} className="px-6 py-3 bg-white rounded-lg shadow disabled:opacity-50 font-bold hover:bg-slate-50 flex items-center gap-2"><ArrowLeft size={16}/> Попередня</button>
+            <button disabled={page===3} onClick={() => setPage(p => p+1)} className="px-6 py-3 bg-white rounded-lg shadow disabled:opacity-50 font-bold hover:bg-slate-50 flex items-center gap-2">Наступна <ArrowRight size={16}/></button>
+         </div>
+      </div>
+    );
+  };
+
+  const ReserveView = () => (
+    <div className="container mx-auto px-6 py-12 min-h-screen">
+      <Button variant="secondary" onClick={() => setView('catalog')} className="mb-8"><ArrowLeft size={16}/> До каталогу</Button>
+      <h2 className="text-3xl font-bold mb-8">Зарезервовані товари <Bookmark className="inline text-blue-500"/></h2>
+      {reserveList.length === 0 ? (
+          <p className="text-slate-500 text-lg">У вас поки немає зарезервованих товарів.</p>
+      ) : (
+          <div className="grid md:grid-cols-4 gap-6">
+            {reserveList.map((item) => (
+               <div key={item.id} className="bg-white p-4 rounded-xl shadow border border-slate-100 relative">
+                  <button onClick={() => setReserveList(reserveList.filter(i => i.id !== item.id))} className="absolute top-2 right-2 p-1 bg-red-100 text-red-500 rounded-full hover:bg-red-200"><X size={14}/></button>
+                  <img src={item.image} className="w-full h-40 rounded mb-4 object-cover"/>
+                  <h4 className="font-bold">{item.name}</h4>
+                  <p className="text-slate-500 mb-4">${item.price}</p>
+                  <Button onClick={() => addToCart(item)} className="w-full text-sm">Перемістити в кошик</Button>
+               </div>
+            ))}
+          </div>
+      )}
+    </div>
+  );
+
+  const CartView = () => (
+    <div className="container mx-auto px-6 py-12 min-h-screen max-w-4xl">
+      <Button variant="secondary" onClick={() => setView('catalog')} className="mb-8"><ArrowLeft size={16}/> До каталогу</Button>
+      <h2 className="text-3xl font-bold mb-8">Ваш кошик</h2>
+      {cart.length === 0 ? (
+        <div className="text-center py-20 bg-white rounded-2xl shadow-sm border border-slate-100">
+           <ShoppingCart size={64} className="mx-auto text-slate-200 mb-4"/>
+           <p className="text-xl text-slate-500">Кошик порожній</p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {cart.map((item, idx) => (
+            <div key={idx} className="bg-white p-4 rounded-xl shadow-sm border border-slate-100 flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <img src={item.image} className="w-16 h-16 rounded bg-slate-100 object-cover"/>
+                <div>
+                   <h4 className="font-bold text-lg">{item.name}</h4>
+                   <p className="text-slate-500">${item.price}</p>
+                </div>
+              </div>
+              <Button variant="danger" onClick={() => setCart(cart.filter((_, i) => i !== idx))} className="!p-2">
+                 <X size={16}/>
+              </Button>
+            </div>
+          ))}
+          <div className="flex justify-between items-center p-6 bg-slate-900 text-white rounded-xl mt-8 shadow-2xl">
+            <span className="text-2xl font-bold">Разом:</span>
+            <span className="text-3xl font-black text-green-400">${cart.reduce((acc, item) => acc + parseFloat(item.price), 0).toFixed(2)}</span>
+          </div>
+          <Button className="w-full py-4 text-xl mt-4">Оформити замовлення</Button>
+        </div>
+      )}
+    </div>
+  );
+
+  const WishlistView = () => (
+    <div className="container mx-auto px-6 py-12 min-h-screen">
+      <Button variant="secondary" onClick={() => setView('catalog')} className="mb-8"><ArrowLeft size={16}/> До каталогу</Button>
+      <h2 className="text-3xl font-bold mb-8">Список бажань <Heart className="inline text-red-500 fill-red-500"/></h2>
+      <div className="grid md:grid-cols-4 gap-6">
+        {wishlist.map((item) => (
+           <div key={item.id} className="bg-white p-4 rounded-xl shadow border border-slate-100">
+              <img src={item.image} className="w-full h-40 rounded mb-4 object-cover"/>
+              <h4 className="font-bold">{item.name}</h4>
+              <p className="text-slate-500 mb-4">${item.price}</p>
+              <Button onClick={() => addToCart(item)} className="w-full text-sm">У кошик</Button>
+           </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  const Contact = () => (
+    <div className="container mx-auto px-6 py-12 min-h-screen flex items-center justify-center">
+       <div className="w-full max-w-2xl text-center">
+          <h2 className="text-4xl font-bold mb-4">Зв'язатися зі мною</h2>
+          <p className="text-slate-500 mb-12">Оберіть зручний спосіб для спілкування. Я відповідаю миттєво.</p>
+          
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
+             <a href="#" className="p-6 bg-blue-500 hover:bg-blue-600 text-white rounded-2xl flex flex-col items-center gap-3 transition hover:-translate-y-1 shadow-lg shadow-blue-500/30">
+                <Send size={32}/> <span className="font-bold">Telegram</span>
+             </a>
+             <a href="#" className="p-6 bg-purple-600 hover:bg-purple-700 text-white rounded-2xl flex flex-col items-center gap-3 transition hover:-translate-y-1 shadow-lg shadow-purple-600/30">
+                <Phone size={32}/> <span className="font-bold">Viber</span>
+             </a>
+             <a href="#" className="p-6 bg-green-500 hover:bg-green-600 text-white rounded-2xl flex flex-col items-center gap-3 transition hover:-translate-y-1 shadow-lg shadow-green-500/30">
+                <MessageCircle size={32}/> <span className="font-bold">WhatsApp</span>
+             </a>
+             <a href="#" className="p-6 bg-red-500 hover:bg-red-600 text-white rounded-2xl flex flex-col items-center gap-3 transition hover:-translate-y-1 shadow-lg shadow-red-500/30">
+                <Mail size={32}/> <span className="font-bold">Gmail</span>
+             </a>
+             <a href="#" className="p-6 bg-yellow-500 hover:bg-yellow-600 text-white rounded-2xl flex flex-col items-center gap-3 transition hover:-translate-y-1 shadow-lg shadow-yellow-500/30">
+                <MessageCircle size={32}/> <span className="font-bold">SMS</span>
+             </a>
+             <a href="#" className="p-6 bg-slate-800 hover:bg-slate-900 text-white rounded-2xl flex flex-col items-center gap-3 transition hover:-translate-y-1 shadow-lg shadow-slate-800/30">
+                <Phone size={32}/> <span className="font-bold">Телефон</span>
+             </a>
+          </div>
+
+          <div className="mt-12 flex justify-center gap-8">
+             <a href="#" className="flex items-center gap-2 text-slate-600 hover:text-blue-600 font-bold transition"><Facebook/> Facebook</a>
+             <a href="#" className="flex items-center gap-2 text-slate-600 hover:text-pink-600 font-bold transition"><Instagram/> Instagram</a>
+          </div>
+       </div>
+    </div>
+  );
+
+  // --- RENDER ---
+
+  const renderView = () => {
+    switch(view) {
+      case 'home': return <Hero />;
+      case 'about': return <About />;
+      case 'about-detail': return <AboutDetail />;
+      case 'skills': return <Skills />;
+      case 'skill-detail': return <SkillDetailView />;
+      case 'projects': return <Projects />;
+      case 'catalog': return <Catalog />;
+      case 'cart': return <CartView />;
+      case 'wishlist': return <WishlistView />;
+      case 'reserve': return <ReserveView />;
+      case 'contact': return <Contact />;
+      default: return <Hero />;
+    }
+  };
+
+  return (
+    <div className="font-sans text-slate-800 pb-24">
+       <Navbar />
+       
+       {/* Основний контент */}
+       <div className="animate-fade-in">
+         {renderView()}
+       </div>
+
+       {/* Toast Notification */}
+       {notification && (
+         <div className="fixed top-24 right-6 bg-slate-900 text-white px-6 py-3 rounded-xl shadow-2xl z-50 animate-bounce flex items-center gap-3">
+            <div className="bg-green-500 rounded-full p-1"><CheckCircle size={12}/></div>
+            {notification}
+         </div>
+       )}
+
+       <footer className="bg-slate-50 border-t border-slate-200 py-8 text-center text-slate-400 text-sm mt-auto">
+          &copy; 2025 DevPortfolio Ultimate. Всі права захищені.
+       </footer>
+
+       {/* Global Styles for Animations */}
+       <style>{`
+          @keyframes blob {
+            0% { transform: translate(0px, 0px) scale(1); }
+            33% { transform: translate(30px, -50px) scale(1.1); }
+            66% { transform: translate(-20px, 20px) scale(0.9); }
+            100% { transform: translate(0px, 0px) scale(1); }
+          }
+          .animate-blob {
+            animation: blob 7s infinite;
+          }
+          .animation-delay-2000 {
+            animation-delay: 2s;
+          }
+          .perspective {
+            perspective: 1000px;
+          }
+       `}</style>
+    </div>
+  );
+}
